@@ -3,52 +3,46 @@
 /*                                                        :::      ::::::::   */
 /*   server.c                                           :+:      :+:    :+:   */
 /*                                                    +:+ +:+         +:+     */
-/*   By: mabarros <mabarros@student.42.fr>          +#+  +:+       +#+        */
+/*   By: marvin <marvin@student.42.fr>              +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/08/05 22:06:17 by mabarros          #+#    #+#             */
-/*   Updated: 2025/08/12 21:39:35 by mabarros         ###   ########.fr       */
+/*   Updated: 2025/11/16 19:18:11 by marvin           ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
 #include "talk.h"
 
-static t_info	info;
-
-void	signal_handler(int signum)
+void	handler(int	signum, siginfo_t *info, void *context)
 {
-	static int	c;
-	static char	d;
-	static int	count;
+	static int	i;
+	static char	c;
 
-	count = 31;	
-	if (info.count < 32)
-	{	
-		if (signum == SIGUSR1)
-			c |= (1 << (count));
-		count--;
-		if (info.count >= 32)
-			malloc_it(c, &info);
-		info.count++;
-	}
-	else
+	(void)context;
+	if (signum == SIGUSR1)
+		c |= (1 << i);
+	i++;
+	if (i == 8)
 	{
-		if (signum == SIGUSR1)
-			c |= (1 << (info.letter_count));
-		info.letter_count--;
-		if (info.letter_count == 0)
-			add_letter(d, &info);
+		i = 0;
+		if (c != '\0')
+			write(1, &c, 1);
+		else
+			write(1, "\n", 1);
+		c = 0;
 	}
+	kill(info->si_pid, signum);
 }
 
 int	main(void)
 {
-	info.count = 0;
-	info.letter_pos = 0;
-	info.letter_count = 7;
-	signal(SIGUSR1, signal_handler);
-	signal(SIGUSR2, signal_handler);
-	ft_printf("PID: %d\n", getpid());
-	ft_printf("listening...\n");
+	struct sigaction	sa;
+
+	sa.sa_sigaction = handler;
+	sigemptyset(&sa.sa_mask);
+	sa.sa_flags = SA_SIGINFO;
+	ft_printf("PID: %i\n", getpid());
+	sigaction(SIGUSR1, &sa, NULL);
+	sigaction(SIGUSR2, &sa, NULL);
 	while (1)
 		pause();
 	return (0);
